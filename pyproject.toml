@@ -1,0 +1,43 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "cycapture"
+version = "0.1.0"
+description = "Capture-card video and audio for Cynthia"
+readme = "README.md"
+license = "GPL-3.0-or-later"
+requires-python = ">=3.11,<3.12"
+dependencies = [
+    "cynthia>=1.10.2,<2",
+    "numpy<2.0.0",
+    "opencv-python-headless<5.1",
+    "xxhash==4.0.2",
+]
+
+[project.optional-dependencies]
+dev = ["pytest", "black", "isort", "pre-commit"]
+
+[tool.cynthia.plugin]
+api = 1
+name = "cycapture"
+requires = []
+applications = []
+daemons = ["cycapture.uvc:UVCDaemon", "cycapture.audio:AudioDaemon"]
+cogs = []
+replaces = ["UVCDaemon", "AudioDaemon"]
+frame_provider = "cycapture.frames:create_rings"
+
+[tool.setuptools.packages.find]
+include = ["cycapture*"]
+
+[tool.isort]
+profile = "black"
+py_version = 311
+
+[tool.black]
+target-version = ["py311"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
