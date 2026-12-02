@@ -153,7 +153,7 @@ class CapturePolicy:
             if (
                 len(manager._recovery_attempts.get(self.name, ()))
                 >= manager.RECOVERY_LIMIT
-                or self.name in manager._guardian_incidents
+                or self.name in manager._rowan_incidents
             ):
                 logger.error("Capture remains frozen; local recovery is exhausted.")
             else:

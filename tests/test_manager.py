@@ -60,8 +60,8 @@ def _freeze_dman(frame_hash=7, scores=None):
     dman._last_restart = {}
     dman._recovery_attempts = {}
     dman._healthy_since = {}
-    dman._guardian_incidents = {}
-    dman._guardian_snapshot = ()
+    dman._rowan_incidents = {}
+    dman._rowan_snapshot = ()
     dman._contained = set()
     dman._intentional_stops = set()
     dman._shutting_down = False
@@ -167,8 +167,28 @@ def test_frozen_capture_stops_after_bounded_repairs(monkeypatch):
             dman.resources["cycapture.video"].last_time_ns = int(clock.now * 1e9)
             await dman.manager_policies["UVCDaemon"].monitor(clock.now)
         assert dman.restart_daemon.await_count == 3
-        assert dman.guardian_failures[0]["reason"] == "capture frozen"
+        assert dman.rowan_failures[0]["reason"] == "capture frozen"
         assert "UVCDaemon" not in dman.running_daemons
+        assert "UVCDaemon" in dman._contained
+
+    asyncio.run(run())
+
+
+def test_frozen_capture_with_existing_incident_does_not_restart(monkeypatch):
+    clock = SimpleNamespace(now=0, monotonic=lambda: clock.now)
+    monkeypatch.setattr("cynthia.daemons.dman.time", clock)
+    dman = manager()
+    dman.running_daemons["UVCDaemon"] = worker()
+    incident = {"daemon": "UVCDaemon", "reason": "capture frozen"}
+    dman._rowan_incidents["UVCDaemon"] = incident
+
+    async def run():
+        for clock.now in (1, 122):
+            dman.resources["cycapture.video"].last_time_ns = int(clock.now * 1e9)
+            await dman.manager_policies["UVCDaemon"].monitor(clock.now)
+        dman.restart_daemon.assert_not_awaited()
+        dman.notify.assert_not_awaited()
+        assert dman._rowan_incidents["UVCDaemon"] == incident
         assert "UVCDaemon" in dman._contained
 
     asyncio.run(run())

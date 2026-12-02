@@ -18,8 +18,9 @@ sudo apt install ffmpeg v4l-utils usbutils
 sudo pacman -S ffmpeg v4l-utils usbutils
 ```
 
-Install Cynthia with Python 3.11, add CyCapture to `plugins.toml`, and restart
-as the non-root virtual-environment owner:
+Install Cynthia 2.0.4 or a compatible later 2.x version with Python 3.11,
+add CyCapture to `plugins.toml`, and restart as the non-root
+virtual-environment owner:
 
 ```toml
 plugins = ["serenagrace/cycapture"]
