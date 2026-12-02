@@ -22,4 +22,7 @@ requirements are listed in `pyproject.toml`. Run its offline tests with
 `python -m pytest`. For development, install `.[dev]` and run
 `pre-commit install` to enable the Black and isort hooks.
 
+To bump the package version, run `python bin/bump_version.py patch` (or
+`minor`, `major`, or an explicit `X.Y.Z`); add `--dry-run` to preview it.
+
 Licensed under GPL-3.0-or-later; see [LICENSE](LICENSE).
