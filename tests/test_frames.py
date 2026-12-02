@@ -3,6 +3,17 @@ import pytest
 from cycapture.frames import AUDIO_BYTES_PER_SEC, AudioRing, FrameRing
 
 
+def test_frame_ring_publishes_last_hash():
+    ring = FrameRing((2, 2, 3))
+    try:
+        assert ring.last_hash == 0
+        slot = ring.begin_write()
+        ring.end_write(slot, 1, 0xDEADBEEF)
+        assert ring.last_hash == 0xDEADBEEF
+    finally:
+        ring.close(unlink=True)
+
+
 def test_capture_ring_creation_cleans_up_if_audio_allocation_fails(monkeypatch):
     from cycapture import frames
 
