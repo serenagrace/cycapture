@@ -1,5 +1,8 @@
 # CyCapture
 
+[![Cynthia](https://img.shields.io/github/v/release/serenagrace/cynthia?label=Cynthia)](https://github.com/serenagrace/cynthia)
+[![Tests](https://github.com/serenagrace/cycapture/actions/workflows/tests.yml/badge.svg)](https://github.com/serenagrace/cycapture/actions/workflows/tests.yml)
+
 CyCapture provides capture-card video and audio for Cynthia, including shared
 frame and audio rings. It requires a Cynthia build with plugin frame-provider
 support; older releases cannot activate it. Without an active provider,
