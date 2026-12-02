@@ -63,9 +63,11 @@ def manager_for(manager, path, classes, settings=None, env=None):
         uns=manager.Namespace(),
         namespaces=manager.dict(),
         pending_state={},
-        ring=EmptyRing(),
-        native_ring=EmptyRing(),
-        audio_ring=EmptyRing(),
+        resources={
+            "cycapture.video": EmptyRing(),
+            "cycapture.native": EmptyRing(),
+            "cycapture.audio": EmptyRing(),
+        },
         endpoints={
             cls.__name__: str(path / (cls.__name__ + ".sock")) for cls in classes
         },
@@ -273,7 +275,7 @@ def test_audio_child_publishes_to_ring_with_fake_source(monkeypatch, tmp_path):
 
         read_fd, write_fd = os.pipe()
         os.write(write_fd, bytes(1920))
-        dman.audio_ring = AudioSink()
+        dman.resources["cycapture.audio"] = AudioSink()
         monkeypatch.setattr("cycapture.audio.find_audio_device", lambda env: "fake")
         monkeypatch.setattr("cycapture.audio.subprocess.Popen", FakeProcess)
         daemon = AudioDaemon(dman)

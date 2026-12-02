@@ -1,0 +1,4 @@
+# Merge these plugin settings into Cynthia config.yaml.
+uvc:
+  freeze_seconds: 120
+audio: {}

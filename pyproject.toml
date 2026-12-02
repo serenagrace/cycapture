@@ -4,13 +4,13 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "cycapture"
-version = "1.0.0"
+version = "1.0.1"
 description = "Capture-card video and audio for Cynthia"
 readme = "README.md"
 license = "GPL-3.0-or-later"
 requires-python = ">=3.11,<3.12"
 dependencies = [
-    "cynthia>=1.11.0,<3",
+    "cynthia>=2.0.1,<3",
     "numpy<2.0.0",
     "opencv-python-headless<5.1",
     "xxhash==4.0.2",
@@ -20,6 +20,10 @@ dependencies = [
 dev = ["pytest", "black", "isort", "pre-commit"]
 
 [tool.cynthia.plugin]
+config_defaults = "{\"uvc\":{\"freeze_seconds\":120},\"audio\":{}}"
+config_aliases = { "capture_freeze_seconds" = "uvc.freeze_seconds" }
+config_prefixes = { "uvc_" = "uvc.", "audio_" = "audio." }
+environment = ["ELGATO_USB_ID", "AUDIO_DEVICE"]
 api = 1
 name = "cycapture"
 requires = []
@@ -27,7 +31,7 @@ applications = []
 daemons = ["cycapture.uvc:UVCDaemon", "cycapture.audio:AudioDaemon"]
 cogs = []
 replaces = ["UVCDaemon", "AudioDaemon"]
-frame_provider = "cycapture.frames:create_rings"
+resource_provider = "cycapture.frames:shared_resources"
 
 [tool.setuptools.packages.find]
 include = ["cycapture*"]

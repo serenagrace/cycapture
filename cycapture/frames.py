@@ -8,6 +8,7 @@ untorn frames. If every spare slot is claimed the writer drops that frame.
 """
 
 import multiprocessing as mp
+from contextlib import ExitStack, contextmanager
 from multiprocessing import shared_memory
 
 import numpy
@@ -175,10 +176,13 @@ class FrameRing:
         for shm in self.shms:
             try:
                 shm.close()
-                if unlink:
-                    shm.unlink()
-            except (BufferError, FileNotFoundError):
+            except BufferError:
                 pass
+            if unlink:
+                try:
+                    shm.unlink()
+                except FileNotFoundError:
+                    pass
 
 
 AUDIO_RATE = 48000
@@ -272,18 +276,18 @@ class AudioRing:
         self._view = None
 
 
-def create_rings():
-    """Create capture rings in the parent before forking worker processes."""
-    ring = FrameRing(FB0.shape())
-    try:
+@contextmanager
+def shared_resources():
+    """Own capture resources in the parent, including partial allocations."""
+    with ExitStack() as stack:
+        ring = FrameRing(FB0.shape())
+        stack.callback(ring.close, unlink=True)
         native_ring = FrameRing(FB0.native_shape())
-    except BaseException:
-        ring.close(unlink=True)
-        raise
-    try:
+        stack.callback(native_ring.close, unlink=True)
         audio_ring = AudioRing()
-    except BaseException:
-        native_ring.close(unlink=True)
-        ring.close(unlink=True)
-        raise
-    return ring, native_ring, audio_ring
+        stack.callback(audio_ring.close)
+        yield {
+            "cycapture.video": ring,
+            "cycapture.native": native_ring,
+            "cycapture.audio": audio_ring,
+        }

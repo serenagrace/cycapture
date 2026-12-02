@@ -10,7 +10,8 @@ from collections import deque
 
 import numpy
 from cynthia.utils.log import get_logger
-from cynthia.utils.streamcfg import size_for
+
+from cycapture.streamcfg import size_for
 
 from .frames import AUDIO_BYTES_PER_SEC, AUDIO_FRAME_BYTES, FB0
 

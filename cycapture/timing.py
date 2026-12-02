@@ -63,10 +63,14 @@ class SnapshotHistory:
 def configured_delays(config):
     """Read browser and OBS overlay delays from Cynthia's configuration."""
     return (
-        max(0, int(config.get("stream_delay_ms", 1000))),
+        max(
+            0, int(config.get("cystream.delay_ms", config.get("stream_delay_ms", 1000)))
+        ),
         max(
             0,
-            int(config.get("obs_feed_delay_ms", 0))
-            + int(config.get("obs_overlay_lag_ms", 0)),
+            int(config.get("obsfeed.delay_ms", config.get("obs_feed_delay_ms", 0)))
+            + int(
+                config.get("obs.overlay_lag_ms", config.get("obs_overlay_lag_ms", 0))
+            ),
         ),
     )

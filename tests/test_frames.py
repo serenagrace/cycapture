@@ -14,6 +14,21 @@ def test_frame_ring_publishes_last_hash():
         ring.close(unlink=True)
 
 
+def test_frame_ring_unlinks_even_with_exported_buffer():
+    from multiprocessing import shared_memory
+
+    ring = FrameRing((2, 2, 3))
+    name = ring.shms[0].name
+    view = memoryview(ring.shms[0].buf)
+    try:
+        ring.close(unlink=True)
+        with pytest.raises(FileNotFoundError):
+            shared_memory.SharedMemory(name=name)
+    finally:
+        view.release()
+        ring.close()
+
+
 def test_capture_ring_creation_cleans_up_if_audio_allocation_fails(monkeypatch):
     from cycapture import frames
 
@@ -34,7 +49,8 @@ def test_capture_ring_creation_cleans_up_if_audio_allocation_fails(monkeypatch):
     monkeypatch.setattr(frames, "FrameRing", FakeFrameRing)
     monkeypatch.setattr(frames, "AudioRing", fail)
     with pytest.raises(MemoryError):
-        frames.create_rings()
+        with frames.shared_resources():
+            pass
     assert len(created) == 2
     assert all(ring.closed for ring in created)
 
@@ -57,7 +73,8 @@ def test_capture_ring_creation_cleans_up_if_native_allocation_fails(monkeypatch)
 
     monkeypatch.setattr(frames, "FrameRing", FakeFrameRing)
     with pytest.raises(MemoryError):
-        frames.create_rings()
+        with frames.shared_resources():
+            pass
     assert created[0].closed
 
 
@@ -66,21 +83,24 @@ def test_capture_ring_creation_returns_independent_live_rings(monkeypatch):
 
     monkeypatch.setattr(frames.FB0, "shape", lambda: (4, 4, 3))
     monkeypatch.setattr(frames.FB0, "native_shape", lambda: (6, 4))
-    ring, native, audio = frames.create_rings()
-    try:
+    with frames.shared_resources() as resources:
+        ring = resources["cycapture.video"]
+        native = resources["cycapture.native"]
+        audio = resources["cycapture.audio"]
         slot = ring.begin_write()
         ring.view(slot)[:] = 7
         ring.end_write(slot, 1, 2)
         claim = ring.wait_frame(0, 0.1)
         assert claim.frame[0, 0, 0] == 7
         claim.release()
+        del claim
         assert native.seq == 0
         audio.write(b"\x01" * 8, 3)
         assert audio.total == 8
-    finally:
-        ring.close(unlink=True)
-        native.close(unlink=True)
-        audio.close()
+        name = ring.shms[0].name
+    assert audio._view is None
+    with pytest.raises(FileNotFoundError):
+        frames.shared_memory.SharedMemory(name=name)
 
 
 def test_audio_ring_wraps_and_returns_what_was_written():

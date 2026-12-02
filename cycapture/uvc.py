@@ -11,9 +11,11 @@ import cv2
 import numpy
 import xxhash
 from cynthia.daemons.daemon import Daemon
-from cynthia.utils.streamcfg import CV_FPS, capture_mode, size_for
+
+from cycapture.streamcfg import CV_FPS, capture_mode, size_for
 
 from .frames import FB0
+from .manager import CapturePolicy
 
 logger = logging.getLogger(__name__)
 logger.setLevel(logging.INFO)
@@ -37,6 +39,10 @@ class UVCDaemon(Daemon):
     IPC_SERVICE = True
     WORKER_IPC = True
     CONFIG_SECTION = "uvc"
+    HOT_CONFIG_KEYS = ("freeze_seconds",)
+    AUTO_RESTART = True
+    RELOADABLE = True
+    MANAGER_POLICY = CapturePolicy
 
     def __init__(self, dman):
         """Start the capture process, which publishes into the shared ring."""
@@ -99,8 +105,7 @@ class UVCDaemon(Daemon):
         super().__init__(
             dman,
             dman.context.env.get("ELGATO_USB_ID", None) or None,
-            ring=True,
-            native_ring=True,
+            resources=("cycapture.video", "cycapture.native"),
         )
         self.loop = loop
         self.start()

@@ -330,7 +330,7 @@ class AudioDaemon(Daemon):
             dman,
             find_audio_device(dman.context.env),
             dman.context.env,
-            audio_ring=True,
+            resources=("cycapture.audio",),
         )
         self.loop = loop
         self.start()

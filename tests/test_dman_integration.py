@@ -58,14 +58,15 @@ def test_dman_uses_capture_plugin_and_its_rings(monkeypatch, tmp_path):
     async def run():
         try:
             await manager.start_services()
-            assert type(manager.ring) is frames.FrameRing
-            assert type(manager.audio_ring) is frames.AudioRing
+            ring = manager.resources["cycapture.video"]
+            assert type(ring) is frames.FrameRing
+            assert type(manager.resources["cycapture.audio"]) is frames.AudioRing
             assert type(manager.running_daemons["UVCDaemon"]) is uvc.UVCDaemon
             assert type(manager.running_daemons["AudioDaemon"]) is audio.AudioDaemon
             async with asyncio.timeout(5):
-                while manager.ring.seq == 0:
+                while ring.seq == 0:
                     await asyncio.sleep(0.05)
-            claim = manager.ring.wait_frame(0, 0.1)
+            claim = ring.wait_frame(0, 0.1)
             assert claim.frame[0, 0, 0] == 7
             claim.release()
             assert (await manager.request("UVCDaemon", "status"))[
@@ -81,9 +82,9 @@ def test_dman_disables_capture_when_ring_provider_fails(monkeypatch, tmp_path):
     def fail():
         raise MemoryError("capture rings unavailable")
 
-    monkeypatch.setattr(frames, "create_rings", fail)
-    monkeypatch.setattr(dman_module.FB0, "shape", lambda: (4, 4, 3))
-    monkeypatch.setattr(dman_module.FB0, "native_shape", lambda: (6, 4))
+    monkeypatch.setattr(frames, "shared_resources", fail)
+    monkeypatch.setattr(frames.FB0, "shape", lambda: (4, 4, 3))
+    monkeypatch.setattr(frames.FB0, "native_shape", lambda: (6, 4))
     monkeypatch.setattr(dman_module.DMan, "run_daemons", lambda self: None)
     plugins = PluginManager(tmp_path / "plugins.toml")
     plugins.active["cycapture"] = read_manifest(
@@ -100,9 +101,7 @@ def test_dman_disables_capture_when_ring_provider_fails(monkeypatch, tmp_path):
     manager = dman_module.DMan(context)
     try:
         assert "cycapture" in plugins.disabled
-        assert manager.ring is None
-        assert manager.native_ring is None
-        assert manager.audio_ring is None
+        assert manager.resources == {}
         assert "UVCDaemon" not in manager.loaded_daemons
         assert "AudioDaemon" not in manager.loaded_daemons
     finally:
