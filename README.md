@@ -22,10 +22,12 @@ Install Cynthia with Python 3.11, add CyCapture to `plugins.toml`, and restart
 as the non-root virtual-environment owner:
 
 ```toml
-[[plugins]]
-name = "cycapture"
-repository = "https://github.com/serenagrace/cycapture.git"
+plugins = ["serenagrace/cycapture"]
 ```
+
+Shorthand requires Cynthia 2.0.3 or later. Merge entries into your existing
+`plugins` array. Older hosts require explicitly named `[[plugins]]`
+entries with full GitHub URLs.
 
 The existing `uvc` and `audio` configuration sections remain unchanged. Set
 `ELGATO_USB_ID` in the working-directory `.env` to enable USB reset, and
