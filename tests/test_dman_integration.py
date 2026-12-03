@@ -7,11 +7,12 @@ from cynthia.daemons import dman as dman_module
 from cynthia.plugins import Plugin, PluginManager, read_manifest
 from cynthia.utils.config import Config
 from cynthia.utils.namespace import Namespace
+from host_support import cynthia_host
 
 from cycapture import audio, frames, uvc
 
 
-def test_dman_uses_capture_plugin_and_its_rings(monkeypatch, tmp_path):
+def test_dman_uses_capture_plugin_and_its_rings(monkeypatch, tmp_path, cynthia_host):
     class FakeUVC:
         def __init__(self, usb_id):
             self.cap = None
@@ -41,39 +42,28 @@ def test_dman_uses_capture_plugin_and_its_rings(monkeypatch, tmp_path):
     monkeypatch.setattr(audio, "find_audio_device", lambda env: None)
     monkeypatch.setattr(frames.FB0, "shape", lambda: (4, 4, 3))
     monkeypatch.setattr(frames.FB0, "native_shape", lambda: (6, 4))
-    plugins = PluginManager(tmp_path / "plugins.toml")
-    plugins.active["cycapture"] = read_manifest(
-        Path(__file__).resolve().parents[1],
-        Plugin("cycapture", "https://github.com/serenagrace/cycapture.git"),
-    )
-    context = SimpleNamespace(
-        plugins=plugins,
-        config=Config({}),
-        env=Namespace({}),
-        args=Namespace({}),
-        drive_path=str(tmp_path),
-    )
-    manager = dman_module.DMan(context)
 
     async def run():
-        try:
-            await manager.start_services()
-            ring = manager.resources["cycapture.video"]
-            assert type(ring) is frames.FrameRing
-            assert type(manager.resources["cycapture.audio"]) is frames.AudioRing
-            assert type(manager.running_daemons["UVCDaemon"]) is uvc.UVCDaemon
-            assert type(manager.running_daemons["AudioDaemon"]) is audio.AudioDaemon
-            async with asyncio.timeout(5):
-                while ring.seq == 0:
-                    await asyncio.sleep(0.05)
-            claim = ring.wait_frame(0, 0.1)
-            assert claim.frame[0, 0, 0] == 7
-            claim.release()
-            assert (await manager.request("UVCDaemon", "status"))[
-                "capture_mode"
-            ] == "fake"
-        finally:
-            await manager.stop_daemons()
+        async with cynthia_host({"bot": {"drive_path": str(tmp_path)}}) as bot:
+            manager = dman_module.DMan(bot._context)
+            try:
+                await manager.start_services()
+                ring = manager.resources["cycapture.video"]
+                assert type(ring) is frames.FrameRing
+                assert type(manager.resources["cycapture.audio"]) is frames.AudioRing
+                assert type(manager.running_daemons["UVCDaemon"]) is uvc.UVCDaemon
+                assert type(manager.running_daemons["AudioDaemon"]) is audio.AudioDaemon
+                async with asyncio.timeout(5):
+                    while ring.seq == 0:
+                        await asyncio.sleep(0.05)
+                claim = ring.wait_frame(0, 0.1)
+                assert claim.frame[0, 0, 0] == 7
+                claim.release()
+                assert (await manager.request("UVCDaemon", "status"))[
+                    "capture_mode"
+                ] == "fake"
+            finally:
+                await manager.stop_daemons()
 
     asyncio.run(run())
 
